@@ -68,20 +68,8 @@
   function setDirty(v) {
     app.dirty = v;
     var hint = $('statusHint');
-    hint.textContent = v ? '有未保存的修改' : 'Ctrl + S 保存';
+    hint.textContent = v ? '有未保存的修改' : 'Ctrl + S 生成文件';
     hint.classList.toggle('is-dirty', v);
-  }
-
-  function setDirState(label) {
-    var el = $('dirState');
-    if (label) {
-      el.textContent = '已连接 ' + label;
-      el.classList.add('is-on');
-      $('connectBtn').textContent = '更换目录';
-    } else {
-      el.textContent = BlogStore.canUseFS() ? '未连接数据目录' : '浏览器不支持直接写入';
-      el.classList.remove('is-on');
-    }
   }
 
   /* ---------------- 侧栏 ---------------- */
@@ -263,25 +251,26 @@
       setDirty(false);
       renderSide();
       updateCrumb();
-      if (res.method === 'dir') {
-        toast('已写入 data/articles.json');
-      } else {
-        toast('浏览器不支持直接写文件，已下载 articles.json，请覆盖到项目 data 目录');
-      }
+      reportSave('articles.json');
     }).catch(function (err) {
       toast('保存失败：' + (err && err.message || err), true);
     });
   }
 
+  // 保存结果：只有一种——已生成文件，等使用者去替换
+  function reportSave(fileName) {
+    toast('已生成 ' + fileName + '，替换项目 data/ 里的同名文件后，展示页刷新即可看到。');
+  }
+
   function deleteArticle() {
     if (!app.current || app.isNew) return;
-    if (!confirm('确定删除《' + ($('titleInput').value || '未命名') + '》吗？删除后会立即写回数据文件。')) return;
+    if (!confirm('确定删除《' + ($('titleInput').value || '未命名') + '》吗？删除后会重新生成 articles.json，记得替换到 data/。')) return;
 
     var id = app.current.id;
     app.list = app.list.filter(function (a) { return a.id !== id; });
 
     persist().then(function () {
-      toast('已删除');
+      reportSave('articles.json');
       app.current = null;
       app.isNew = true;
       if (app.list.length) {
@@ -327,14 +316,12 @@
       links: links
     };
 
-    BlogStore.saveSite(site).then(function (res) {
+    BlogStore.saveSite(site).then(function () {
       app.site = site;
-      $('siteStatus').textContent = res.method === 'dir'
-        ? '已写入 data/site.json · ' + new Date().toLocaleTimeString()
-        : '已下载 site.json，请覆盖到 data 目录';
-      toast(res.method === 'dir' ? '站点设置已保存' : '已下载 site.json，请覆盖到项目 data 目录');
+      $('siteStatus').textContent = '已生成 site.json · ' + new Date().toLocaleTimeString();
+      toast('已生成 site.json，替换 data/ 里的同名文件后展示页刷新生效。');
     }).catch(function (err) {
-      toast('保存失败：' + (err && err.message || err), true);
+      toast('生成失败：' + (err && err.message || err), true);
     });
   }
 
@@ -371,9 +358,9 @@
       }
 
       if (res[1].source === 'none') {
-        toast('没读到 data/articles.json：请用本地服务打开（preview.bat），或点「导入 JSON」手动载入', true);
+        toast('没读到 data/articles.json，可以从空白开始写，或点右上角「载入 JSON」选一份旧文件。', true);
       } else if (res[1].source === 'cache') {
-        toast('当前是本地缓存副本，连接数据目录后可读到真实文件');
+        toast('读的是浏览器缓存副本，可能有旧内容；需要准确版本请用「载入 JSON」选文件。');
       }
     });
   }
@@ -417,20 +404,6 @@
     if (app.view === 'preview') renderPreview();
   });
 
-  $('connectBtn').addEventListener('click', function () {
-    if (app.dirty && !confirm('连接目录后会重新读取文件，当前未保存的修改会丢失，继续吗？')) return;
-    BlogStore.connect().then(function (label) {
-      setDirState(label);
-      setDirty(false);
-      return loadAll().then(function () {
-        toast('已连接 ' + label + '，保存将直接写入文件');
-      });
-    }).catch(function (err) {
-      if (err && (err.name === 'AbortError')) return;
-      toast(err && err.message || '连接失败', true);
-    });
-  });
-
   $('importBtn').addEventListener('click', function () { $('importFile').click(); });
 
   $('importFile').addEventListener('change', function (e) {
@@ -451,7 +424,7 @@
         fillForm(app.current);
         renderSide();
         setDirty(true);
-        toast('已导入，点保存写入文件');
+        toast('已载入 ' + app.list.length + ' 篇，改完点「保存并生成文件」');
       } catch (err) {
         toast('解析失败：' + err.message, true);
       }
@@ -485,10 +458,8 @@
   });
 
   /* ---------------- 启动 ---------------- */
-  BlogStore.restore().then(function (label) {
-    if (label) setDirState(label);
-    return loadAll();
-  }).catch(function (err) {
+  // 有 data/articles.json 就读进来接着改；读不到（比如直接双击打开）就空着，用「载入 JSON」拿旧文件
+  loadAll().catch(function (err) {
     toast('加载失败：' + (err && err.message || err), true);
   });
 })();

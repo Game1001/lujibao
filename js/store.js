@@ -1,23 +1,18 @@
-/* 数据层：静态页面读写 data/*.json
-   优先使用 File System Access API 直接写项目文件；
-   浏览器不支持或未授权时，退化为「下载 JSON 文件」手动覆盖。 */
+/* 数据层
+   展示页：读取 data/*.json
+   编辑页：只负责生成 JSON 文件（下载），由使用者在本地手动替换，不做任何写入 */
 (function (global) {
   'use strict';
 
-  var DB_NAME = 'ljb-blog';
-  var DB_STORE = 'kv';
-  var DIR_KEY = 'data-dir';
   var CACHE_PREFIX = 'cache:';
 
-  var state = { handle: null, label: '' };
-
-  /* ---------------- IndexedDB 小工具（保存目录句柄与缓存） ---------------- */
+  /* ---------------- IndexedDB：只用来兜底缓存上次读到的内容 ---------------- */
   function openDB() {
     return new Promise(function (resolve, reject) {
-      var req = indexedDB.open(DB_NAME, 1);
+      var req = indexedDB.open('ljb-blog', 1);
       req.onupgradeneeded = function () {
-        if (!req.result.objectStoreNames.contains(DB_STORE)) {
-          req.result.createObjectStore(DB_STORE);
+        if (!req.result.objectStoreNames.contains('kv')) {
+          req.result.createObjectStore('kv');
         }
       };
       req.onsuccess = function () { resolve(req.result); };
@@ -28,8 +23,8 @@
   function idbGet(key) {
     return openDB().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var tx = db.transaction(DB_STORE, 'readonly');
-        var req = tx.objectStore(DB_STORE).get(key);
+        var tx = db.transaction('kv', 'readonly');
+        var req = tx.objectStore('kv').get(key);
         req.onsuccess = function () { resolve(req.result); };
         req.onerror = function () { reject(req.error); };
       });
@@ -39,92 +34,15 @@
   function idbSet(key, value) {
     return openDB().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var tx = db.transaction(DB_STORE, 'readwrite');
-        tx.objectStore(DB_STORE).put(value, key);
+        var tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(value, key);
         tx.oncomplete = function () { resolve(true); };
         tx.onerror = function () { reject(tx.error); };
       });
     }).catch(function () { return false; });
   }
 
-  /* ---------------- 目录连接 ---------------- */
-  function canUseFS() {
-    return typeof global.showDirectoryPicker === 'function' && global.isSecureContext !== false;
-  }
-
-  async function ensurePermission(handle) {
-    var opts = { mode: 'readwrite' };
-    if ((await handle.queryPermission(opts)) === 'granted') return true;
-    if ((await handle.requestPermission(opts)) === 'granted') return true;
-    return false;
-  }
-
-  async function resolveDataDir(root) {
-    try {
-      var sub = await root.getDirectoryHandle('data');
-      return { handle: sub, label: root.name + '/data' };
-    } catch (e) {
-      return { handle: root, label: root.name };
-    }
-  }
-
-  async function connect() {
-    if (!canUseFS()) {
-      throw new Error('当前浏览器不支持直接写文件，请用 Edge / Chrome 打开，或使用「下载 JSON」方式。');
-    }
-    var root = await global.showDirectoryPicker({ id: 'ljb-blog-data', mode: 'readwrite' });
-    if (!(await ensurePermission(root))) {
-      throw new Error('没有获得写入权限。');
-    }
-    var resolved = await resolveDataDir(root);
-    await ensurePermission(resolved.handle);
-    state.handle = resolved.handle;
-    state.label = resolved.label;
-    await idbSet(DIR_KEY, root);
-    return state.label;
-  }
-
-  async function restore() {
-    var root = await idbGet(DIR_KEY);
-    if (!root) return '';
-    try {
-      var opts = { mode: 'readwrite' };
-      // 页面加载时只复用已授权过的句柄，不弹权限框
-      if ((await root.queryPermission(opts)) !== 'granted') return '';
-      var resolved = await resolveDataDir(root);
-      state.handle = resolved.handle;
-      state.label = resolved.label;
-      return state.label;
-    } catch (e) {
-      return '';
-    }
-  }
-
-  function disconnect() {
-    state.handle = null;
-    state.label = '';
-    idbSet(DIR_KEY, null);
-  }
-
-  /* ---------------- 读写 ---------------- */
-  async function readFromDir(name) {
-    if (!state.handle) return null;
-    try {
-      var fh = await state.handle.getFileHandle(name);
-      var file = await fh.getFile();
-      return await file.text();
-    } catch (e) {
-      return null;
-    }
-  }
-
-  async function writeToDir(name, text) {
-    var fh = await state.handle.getFileHandle(name, { create: true });
-    var w = await fh.createWritable();
-    await w.write(text);
-    await w.close();
-  }
-
+  /* ---------------- 读取 ---------------- */
   function download(name, text) {
     var blob = new Blob([text], { type: 'application/json;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -138,18 +56,7 @@
   }
 
   async function readJSON(name) {
-    // 1. 已连接的目录
-    if (state.handle) {
-      var text = await readFromDir(name);
-      if (text) {
-        try {
-          var parsed = JSON.parse(text);
-          idbSet(CACHE_PREFIX + name, text);
-          return { data: parsed, source: 'dir' };
-        } catch (e) { /* 文件坏了就继续往下找 */ }
-      }
-    }
-    // 2. 同目录 fetch（http 服务或 GitHub Pages）
+    // 1. 同目录 fetch（本地服务或线上）
     try {
       var res = await fetch('data/' + name, { cache: 'no-cache' });
       if (res.ok) {
@@ -159,7 +66,8 @@
         return { data: obj, source: 'fetch' };
       }
     } catch (e) { /* file:// 打开时会被拦，走缓存 */ }
-    // 3. 本地缓存兜底
+
+    // 2. 本地缓存的上一份
     var cached = await idbGet(CACHE_PREFIX + name);
     if (cached) {
       try {
@@ -169,23 +77,15 @@
     return { data: null, source: 'none' };
   }
 
+  // 保存 = 生成文件，交给使用者自己放到 data/ 目录
   async function saveJSON(name, data) {
     var text = JSON.stringify(data, null, 2) + '\n';
-    if (state.handle) {
-      try {
-        await writeToDir(name, text);
-        idbSet(CACHE_PREFIX + name, text);
-        return { ok: true, method: 'dir' };
-      } catch (e) {
-        // 权限失效时退回下载
-      }
-    }
     download(name, text);
     idbSet(CACHE_PREFIX + name, text);
-    return { ok: true, method: 'download' };
+    return { ok: true, method: 'download', fileName: name };
   }
 
-  /* ---------------- 业务方法 ---------------- */
+  /* ---------------- 数据结构 ---------------- */
   var DEFAULT_SITE = {
     name: '我的博客',
     title: '我的博客',
@@ -223,12 +123,6 @@
   }
 
   global.BlogStore = {
-    canUseFS: canUseFS,
-    connect: connect,
-    restore: restore,
-    disconnect: disconnect,
-    hasDir: function () { return !!state.handle; },
-    dirLabel: function () { return state.label; },
     readSite: function () {
       return readJSON('site.json').then(function (r) {
         return { site: normalizeSite(r.data), source: r.source };

@@ -51,13 +51,23 @@
         <span class="search-icon">⌕</span>
         <input type="search" id="searchInput" placeholder="搜索标题、标签或正文">
       </label>
-      <div class="tag-filter" id="tagFilter"></div>
     </div>
+
+    <aside class="side-panel" id="sidePanel">
+      <div class="side-block" id="tagBlock">
+        <h2 class="side-title">标签</h2>
+        <div class="tag-filter" id="tagFilter"></div>
+      </div>
+      <div class="side-block">
+        <h2 class="side-title">最近访问</h2>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </aside>
 
     <section id="notice" class="notice" hidden></section>
 
     <div class="post-list" id="postList"></div>
-    <p class="empty" id="emptyState" hidden>这里还没有文章，去 <a href="./editor.html">写一篇</a> 吧。</p>
+    <p class="empty" id="emptyState" hidden>这里还没有文章。</p>
   </main>
 
   <section class="page page-article" id="articleView" hidden>
@@ -71,7 +81,6 @@
     </article>
     <div class="article-foot">
       <a class="soft-btn" href="#list">← 全部文章</a>
-      <a class="soft-btn" href="./editor.html">去写点什么</a>
     </div>
   </section>
 

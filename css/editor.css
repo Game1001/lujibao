@@ -55,35 +55,6 @@ body.editor-body {
   gap: 10px;
 }
 
-.dir-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 230px;
-  font-size: 12.5px;
-  color: var(--ink-faint);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dir-state::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ink-faint);
-  flex: 0 0 auto;
-}
-
-.dir-state.is-on {
-  color: var(--accent);
-}
-
-.dir-state.is-on::before {
-  background: var(--accent);
-}
-
 /* ---------------- 布局 ---------------- */
 .ed-body {
   flex: 1;
@@ -410,6 +381,21 @@ textarea::placeholder {
   color: var(--accent);
 }
 
+.save-note {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ink-faint);
+}
+
+.save-note code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-soft);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
 .action-right {
   display: flex;
   gap: 10px;
@@ -524,10 +510,6 @@ textarea::placeholder {
     border-top: 1px dashed var(--line);
     padding-top: 18px;
   }
-
-  .dir-state {
-    display: none;
-  }
 }
 
 @media (max-width: 560px) {
@@ -535,12 +517,12 @@ textarea::placeholder {
     padding: 0 12px;
   }
 
-  .ed-header-right .soft-btn:nth-of-type(2),
-  #importBtn {
+  .ed-crumb {
     display: none;
   }
 
-  .ed-crumb {
-    display: none;
+  #importBtn {
+    padding: 6px 12px;
+    font-size: 12.5px;
   }
 }

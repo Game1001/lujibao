@@ -32,9 +32,7 @@
       <button class="theme-toggle" type="button" data-theme-toggle title="切换主题" aria-label="切换主题">
         <span class="theme-icon">◐</span><span class="theme-label">自动</span>
       </button>
-      <span class="dir-state" id="dirState">未连接数据目录</span>
-      <button class="soft-btn" id="connectBtn" type="button">连接数据目录</button>
-      <button class="soft-btn" id="importBtn" type="button">导入 JSON</button>
+      <button class="soft-btn" id="importBtn" type="button">载入 JSON</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
   </header>
@@ -89,18 +87,22 @@
         </div>
 
         <div class="action-bar">
-          <span class="status-hint" id="statusHint">Ctrl + S 保存</span>
+          <span class="status-hint" id="statusHint">Ctrl + S 生成文件</span>
           <div class="action-right">
             <button class="soft-btn danger" id="deleteBtn" type="button">删除</button>
-            <button class="solid-btn" id="saveBtn" type="button">保存</button>
+            <button class="solid-btn" id="saveBtn" type="button">保存并生成文件</button>
           </div>
         </div>
+        <p class="save-note">
+          保存会下载 <code>articles.json</code>，把它放到项目的 <code>data/</code> 目录里覆盖同名文件，展示页刷新后就是最新内容。
+          这个页面不会直接改动任何项目文件。
+        </p>
       </section>
 
       <!-- 站点设置 -->
       <section class="ed-pane" id="sitePane" hidden>
         <h2 class="pane-title">站点设置</h2>
-        <p class="pane-desc">这些内容保存在 <code>data/site.json</code>。</p>
+        <p class="pane-desc">保存会下载 <code>site.json</code>，放到项目的 <code>data/</code> 目录覆盖同名文件即可。</p>
         <div class="form-grid">
           <label class="field field-block">
             <span>站点名称</span>
@@ -128,9 +130,9 @@
           </label>
         </div>
         <div class="action-bar">
-          <span class="status-hint" id="siteStatus">修改后点保存</span>
+          <span class="status-hint" id="siteStatus">改完点「保存并生成文件」</span>
           <div class="action-right">
-            <button class="solid-btn" id="saveSiteBtn" type="button">保存站点设置</button>
+            <button class="solid-btn" id="saveSiteBtn" type="button">保存并生成文件</button>
           </div>
         </div>
       </section>
