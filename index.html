@@ -1,23 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="icon" href="favicon.ico">
-    <link rel="stylesheet" href="./css/mystyle_main.css">
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的博客</title>
+  <meta name="description" content="一个用静态页面和 JSON 搭起来的个人博客。">
+  <link rel="icon" href="favicon.ico">
+  <script>
+    // 先按本地时间定好主题，避免刷新时先闪一下浅色
+    (function () {
+      try {
+        var m = localStorage.getItem('ljb-theme-mode') || 'auto';
+        var h = new Date().getHours();
+        var t = m === 'auto' ? ((h >= 19 || h < 7) ? 'dark' : 'light') : m;
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/blog.css">
 </head>
 <body>
-    <div class="ljb">
-        <span class="ljb_welcomSpan select_none">欢迎访问我的网站&nbsp!</span>
-        <button onclick="openLinks(1)" class="ljb_btn ljb_btn_BGC01 select_none">文字模式</button>
-        <button onclick="openLinks(2)"  class="ljb_btn ljb_btn_BGC02 select_none">标准模式</button>
-        <button onclick="openLinks(3)"  class="ljb_btn ljb_btn_BGC03 select_none">特效模式</button>
-        <span class="ljb_shows">再小也得有个限度</span>
-        <a id="ljb_link" style="display: none;"></a>
-        <audio id="ljb-audio" src="http://music.163.com/song/media/outer/url?id=1369798757.mp3" autoplay></audio>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" id="brandMark">L</span>
+        <span class="brand-name" id="brandName">我的博客</span>
+      </a>
+      <nav class="site-nav">
+        <a href="#list" id="navList">文章</a>
+        <a class="nav-write" href="./editor.html">写文章</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="切换主题" aria-label="切换主题">
+          <span class="theme-icon">◐</span><span class="theme-label">自动</span>
+        </button>
+      </nav>
     </div>
-    <script src="./js/ljb_main.js"></script>
+  </header>
+
+  <main class="page" id="list">
+    <section class="hero">
+      <h1 class="hero-title" id="siteTitle">我的博客</h1>
+      <p class="hero-sub" id="siteSub">记录一些想法。</p>
+      <p class="hero-meta"><span id="postCount">0</span> 篇文章 · 更新于 <span id="lastUpdate">—</span></p>
+    </section>
+
+    <div class="toolbar">
+      <label class="search">
+        <span class="search-icon">⌕</span>
+        <input type="search" id="searchInput" placeholder="搜索标题、标签或正文">
+      </label>
+      <div class="tag-filter" id="tagFilter"></div>
+    </div>
+
+    <section id="notice" class="notice" hidden></section>
+
+    <div class="post-list" id="postList"></div>
+    <p class="empty" id="emptyState" hidden>这里还没有文章，去 <a href="./editor.html">写一篇</a> 吧。</p>
+  </main>
+
+  <section class="page page-article" id="articleView" hidden>
+    <a class="back-link" href="#list">← 返回文章列表</a>
+    <article class="article">
+      <header class="article-head">
+        <h1 class="article-title" id="articleTitle"></h1>
+        <p class="article-meta" id="articleMeta"></p>
+      </header>
+      <div class="article-body markdown" id="articleBody"></div>
+    </article>
+    <div class="article-foot">
+      <a class="soft-btn" href="#list">← 全部文章</a>
+      <a class="soft-btn" href="./editor.html">去写点什么</a>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p id="footerText">© 2026</p>
+      <p class="footer-links" id="footerLinks"><a href="./editor.html">编辑后台</a><span class="dot">·</span><a href="https://github.com/Game1001/lujibao" target="_blank" rel="noopener">源码</a></p>
+    </div>
+  </footer>
+
+  <script src="./js/theme.js"></script>
+  <script src="./js/markdown.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/index.js"></script>
 </body>
 </html>

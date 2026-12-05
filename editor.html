@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>写文章 · 编辑后台</title>
+  <link rel="icon" href="favicon.ico">
+  <script>
+    // 先按本地时间定好主题，避免刷新时先闪一下浅色
+    (function () {
+      try {
+        var m = localStorage.getItem('ljb-theme-mode') || 'auto';
+        var h = new Date().getHours();
+        var t = m === 'auto' ? ((h >= 19 || h < 7) ? 'dark' : 'light') : m;
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/blog.css">
+  <link rel="stylesheet" href="./css/editor.css">
+</head>
+<body class="editor-body">
+  <header class="ed-header">
+    <div class="ed-header-left">
+      <a class="ed-back" href="./index.html">← 博客</a>
+      <span class="ed-crumb" id="crumb">编辑</span>
+    </div>
+    <div class="ed-header-right">
+      <button class="theme-toggle" type="button" data-theme-toggle title="切换主题" aria-label="切换主题">
+        <span class="theme-icon">◐</span><span class="theme-label">自动</span>
+      </button>
+      <span class="dir-state" id="dirState">未连接数据目录</span>
+      <button class="soft-btn" id="connectBtn" type="button">连接数据目录</button>
+      <button class="soft-btn" id="importBtn" type="button">导入 JSON</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <div class="ed-body">
+    <aside class="ed-side">
+      <div class="side-head">
+        <button class="solid-btn side-new" id="newBtn" type="button">＋ 新文章</button>
+        <span class="side-count" id="sideCount"></span>
+      </div>
+      <div class="side-list" id="sideList"></div>
+      <div class="side-foot">
+        <button class="ghost-btn" id="siteBtn" type="button">站点设置</button>
+        <button class="ghost-btn" id="exportBtn" type="button">导出全部</button>
+      </div>
+    </aside>
+
+    <main class="ed-main">
+      <!-- 文章编辑 -->
+      <section class="ed-pane" id="postPane">
+        <input class="title-input" id="titleInput" placeholder="文章标题" autocomplete="off">
+
+        <div class="meta-row">
+          <label class="field">
+            <span>标签</span>
+            <input id="tagInput" placeholder="逗号分隔，如：随笔, 代码" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>日期</span>
+            <input type="date" id="dateInput">
+          </label>
+          <label class="check"><input type="checkbox" id="draftInput"> 存为草稿</label>
+          <label class="check"><input type="checkbox" id="pinInput"> 置顶</label>
+          <span class="field-hint" id="idHint"></span>
+        </div>
+
+        <label class="field field-block">
+          <span>摘要</span>
+          <textarea id="summaryInput" rows="2" placeholder="留空则自动从正文截取"></textarea>
+        </label>
+
+        <div class="editor-tabs" id="viewTabs">
+          <button type="button" data-view="split" class="is-active">分栏</button>
+          <button type="button" data-view="write">只写</button>
+          <button type="button" data-view="preview">预览</button>
+        </div>
+
+        <div class="workbench view-split" id="workbench">
+          <textarea id="contentInput" class="content-input" spellcheck="false"
+            placeholder="用 Markdown 写正文……&#10;&#10;# 一级标题&#10;## 二级标题&#10;**加粗**  *斜体*  `代码`&#10;- 列表项&#10;> 引用&#10;```js&#10;console.log('hi')&#10;```"></textarea>
+          <div class="preview markdown" id="preview"></div>
+        </div>
+
+        <div class="action-bar">
+          <span class="status-hint" id="statusHint">Ctrl + S 保存</span>
+          <div class="action-right">
+            <button class="soft-btn danger" id="deleteBtn" type="button">删除</button>
+            <button class="solid-btn" id="saveBtn" type="button">保存</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 站点设置 -->
+      <section class="ed-pane" id="sitePane" hidden>
+        <h2 class="pane-title">站点设置</h2>
+        <p class="pane-desc">这些内容保存在 <code>data/site.json</code>。</p>
+        <div class="form-grid">
+          <label class="field field-block">
+            <span>站点名称</span>
+            <input id="siteName" placeholder="显示在左上角">
+          </label>
+          <label class="field field-block">
+            <span>首页大标题</span>
+            <input id="siteTitle" placeholder="首页最上方的大字">
+          </label>
+          <label class="field field-block">
+            <span>副标题</span>
+            <input id="siteSubtitle" placeholder="一句话介绍">
+          </label>
+          <label class="field field-block">
+            <span>作者</span>
+            <input id="siteAuthor" placeholder="你的名字">
+          </label>
+          <label class="field field-block">
+            <span>页脚</span>
+            <input id="siteFooter" placeholder="© 2026 你的名字">
+          </label>
+          <label class="field field-block">
+            <span>外链（每行「名称 地址」）</span>
+            <textarea id="siteLinks" rows="3" placeholder="GitHub https://github.com/xxx"></textarea>
+          </label>
+        </div>
+        <div class="action-bar">
+          <span class="status-hint" id="siteStatus">修改后点保存</span>
+          <div class="action-right">
+            <button class="solid-btn" id="saveSiteBtn" type="button">保存站点设置</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="./js/theme.js"></script>
+  <script src="./js/markdown.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/editor.js"></script>
+</body>
+</html>
